@@ -1,0 +1,138 @@
+import random
+
+class Vegetable():
+    def __init__(self, name, water_level="норма", mood="хорошее", health=100):
+        self.name = name
+        self.water_level = water_level  
+        self.mood = mood
+        self.health = health
+
+    def update_status(self):
+        if self.water_level == "норма":
+            self.mood = "хорошее"
+            self.health = min(100, self.health + 20) # восстанавливается
+        elif self.water_level == "сухой":
+            self.mood = "плохое"
+            self.health = max(0, self.health - 10) # падает
+        elif self.water_level == "перелитый":
+            self.mood = "плохое"
+            self.health = max(0, self.health - 20) # падает сильно
+
+    def change_water_state(self, action):
+        if action == "поливать": # изменение при поливании
+            if self.water_level == "сухой":
+                self.water_level = "норма"
+            elif self.water_level == "норма":
+                self.water_level = "перелитый"
+        elif action == "сушить": # изменение при сушке
+            if self.water_level == "перелитый":
+                self.water_level = "норма"
+            elif self.water_level == "норма":
+                self.water_level = "сухой"
+                
+        self.update_status()
+    
+    def show_status(self, index): # вывод текущего состояния овоща
+        death_status = " [ПОГИБ]" if self.health <= 0 else ""
+        print(f"{index}. Овощ: {self.name}{death_status}")
+        print(f"   Влажность: {self.water_level} | Настроение: {self.mood}")
+        print(f"   Здоровье: {self.health}")
+        print("-" * 30)
+
+
+class Assistant():
+    def __init__(self, name):
+        self.name = name
+        self.watering_states = [False, False, False] 
+    
+    def perform_action(self, vegetables):
+        print(f"\nВы управляете ассистентом {self.name}.")
+        print("Вы берёте под контроль ОДИН из овощей. Выберите действие:")
+        print("1. Полить овощ")
+        print("2. Сушить овощ")
+        print("3. Поговорить с овощем")
+        print("4. Ничего не делать (пропустить ход)")
+        
+        choice = input("Введите номер действия (1-4): ")
+
+        if choice in ["1", "2", "3"]:
+            veg_choice = input("С каким овощем взаимодействовать? Введите его номер (1-3): ")
+            if veg_choice not in ["1", "2", "3"]:
+                print("Неверный номер овоща! Ход потерян.")
+                self.time_passes(vegetables, active_index=None)
+                return
+            idx = int(veg_choice) - 1
+            target_veg = vegetables[idx]
+        else:
+            idx = None
+            target_veg = None
+
+        print("\n" + "="*15 + " ХОД АССИСТЕНТА " + "="*15)
+
+        if choice == "1" and target_veg:
+            if target_veg.health <= 0:
+                print(f"[{self.name}]: {target_veg.name} уже погиб, полив не поможет...")
+            else:
+                print(f'\nВы полили: {target_veg.name}')
+                target_veg.change_water_state("поливать")
+
+        elif choice == "2" and target_veg:
+            if target_veg.health <= 0:
+                print(f"[{self.name}]: {target_veg.name} уже погиб, сушка не поможет...")
+            else:
+                print(f'\nВы высушили: {target_veg.name}')
+                target_veg.change_water_state("сушить")
+
+        elif choice == "3" and target_veg:
+            phrases = [
+                "Расти большой и сочный!",
+                "Ты выглядишь просто замечательно.",
+                "Секретный ингредиент хорошего роста — это любовь."
+            ]
+            print(f"\n[{self.name} говорит овощу {target_veg.name}]: \"{random.choice(phrases)}\"")
+            if target_veg.mood == "плохое":
+                print(f"[{target_veg.name}]: Издает довольный растительный шорох.")
+                target_veg.mood = 'хорошее'  
+            else:
+                print(f"[{target_veg.name}]: У растения уже хорошее настроение.")
+
+        elif choice == "4":
+            print(f"[{self.name}]: Просто стоит рядом.")
+
+        self.time_passes(vegetables, active_index=idx if choice in ["1", "2"] else None)
+
+    def time_passes(self, vegetables, active_index):
+        """Фоновый эффект времени, чтобы овощи подсыхали, если их не трогают."""
+        print("\n=== ЭФФЕКТ ВРЕМЕНИ ===")
+        for i, veg in enumerate(vegetables):
+            if veg.health <= 0:
+                continue
+            if i != active_index:
+                veg.change_water_state("сушить")
+                print(f"-> Время идет, почва у [{veg.name}] подсыхает.")
+
+
+if __name__ == "__main__":
+    assistant_bot = Assistant("Робо-Помощник")
+    
+    tomato = Vegetable("Томат", 'сухой', 'плохое', 80)
+    cucumber = Vegetable("Огурчик", 'норма', 'плохое', 30)
+    cabage = Vegetable("Кабачок", 'перелитый', 'плохое', 40)
+
+    plant = [tomato, cucumber, cabage]
+        
+    print("Симулятор теплицы запущен!")
+        
+    while True:
+        print("\n" + "=" * 40)
+        print("Текущее состояние теплицы:")
+        print("=" * 40)
+        
+        for index, veg in enumerate(plant, 1):
+            veg.show_status(index)
+            
+        if all(v.health <= 0 for v in plant):
+            print("\n[КОНЕЦ ИГРЫ] Все ваши овощи завяли. Теплица пуста.")
+            break
+            
+        assistant_bot.perform_action(plant)
